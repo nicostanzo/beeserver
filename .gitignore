@@ -1,0 +1,36 @@
+﻿# Git ignore per BeeServer
+
+# Credenziali & configurazioni sensibili
+.env
+.env.local
+.env.*.local
+*.key
+*.pem
+
+# Log & Threat Intelligence (non caricare dati reali o IP raccolti)
+logs/
+*.log
+*.jsonl
+
+# Cache Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Ambienti virtuali
+.venv/
+venv/
+env/
+ENV/
+
+# Script temporanei di test locali
+_test_*.py
+
+# Prometheus / Monitoring data
+prometheus-data/
+
+# OS specific
+.DS_Store
+Thumbs.db
+desktop.ini
