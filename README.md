@@ -1,7 +1,7 @@
 <div align="center">
 
 <!-- Header Banner -->
-<img src="https://capsule-render.vercel.app/api?type=waving&color=0:0d1117,55:161b22,100:f59e0b&height=190&section=header&text=BeeServer&fontSize=64&fontColor=e6edf3&animation=fadeIn&fontAlignY=38&desc=Adaptive%20AI-Powered%20Deception%20Honeypot%20%26%20Infinite%20Maze&descAlignY=62&descSize=18" width="100%" />
+<img src="https://capsule-render.vercel.app/api?type=waving&color=0:0d1117,55:161b22,100:f59e0b&height=190&section=header&text=BeeServer&fontSize=64&fontColor=e6edf3&animation=fadeIn&fontAlignY=38&desc=Adaptive%20AI-Powered%20Deception%20Honeypot%20%E2%80%A2%20Infinite%20Maze&descAlignY=62&descSize=18" width="100%" />
 
 <!-- Row 1: Core Repo Badges -->
 <p>
