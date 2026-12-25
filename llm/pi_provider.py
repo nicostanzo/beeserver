@@ -1,22 +1,22 @@
 ﻿#!/usr/bin/env python3
 """
-BeeServer - LLM Proxy multi-backend
+BeeServer - Multi-backend LLM Proxy
 
-Espone un endpoint OpenAI-compatible (/v1/chat/completions) usato dagli
-honeypot per generare risposte mimetiche credibili.
+Exposes an OpenAI-compatible endpoint (/v1/chat/completions) used by the
+honeypot to generate believable mimetic responses.
 
-Supporta molteplici backend LLM:
-  - deepseek-api : DeepSeek API diretta (api.deepseek.com)
-  - openai       : OpenAI ufficiale (api.openai.com)
+Supports multiple LLM backends:
+  - deepseek-api : Direct DeepSeek API (api.deepseek.com)
+  - openai       : Official OpenAI API (api.openai.com)
   - anthropic    : Anthropic Claude (api.anthropic.com)
-  - groq         : Groq Cloud ultra-rapido (api.groq.com)
-  - openrouter   : Gateway multi-provider (openrouter.ai)
+  - groq         : Ultra-fast Groq Cloud (api.groq.com)
+  - openrouter   : Multi-provider gateway (openrouter.ai)
   - mistral      : Mistral AI (api.mistral.ai)
-  - ollama       : Ollama locale self-hosted (localhost:11434)
-  - custom       : Qualsiasi endpoint OpenAI-compatible (LM Studio, vLLM, LocalAI)
-  - pi           : Subprocess CLI pi (fallback legacy)
+  - ollama       : Local self-hosted Ollama (localhost:11434)
+  - custom       : Any OpenAI-compatible endpoint (LM Studio, vLLM, LocalAI)
+  - pi           : pi CLI subprocess (legacy fallback)
 
-Include protezione Rate Limiting per prevenire Denial of Wallet / DoS.
+Includes rate limiting to protect against Denial of Wallet / DoS attacks.
 """
 import collections
 import json
@@ -36,7 +36,7 @@ import uvicorn
 
 
 # ============================================================
-# Caricamento .env (senza dipendere da python-dotenv)
+# Load .env (without depending on python-dotenv)
 # ============================================================
 def _load_dotenv():
     candidates = [
@@ -60,7 +60,7 @@ def _load_dotenv():
 
 _ENV_FILE = _load_dotenv()
 
-# --- Config Generale ---
+# --- General Config ---
 PORT = int(os.getenv("LLM_PROXY_PORT", "9099"))
 BACKEND = os.getenv("LLM_BACKEND", "deepseek-api").strip().lower()
 LLM_TIMEOUT = int(os.getenv("LLM_TIMEOUT", "30"))
@@ -109,24 +109,22 @@ CUSTOM_MODEL = os.getenv("CUSTOM_MODEL", "local-model")
 # 9. pi CLI
 PI_MODEL = os.getenv("PI_MODEL", "deepseek-chat")
 PI_PROVIDER = os.getenv("PI_PROVIDER", "deepseek-web")
-_DEFAULT_PI = (r"C:\Users\nicol\AppData\Roaming\npm\pi.ps1"
-               if os.name == "nt" else "pi")
-PI_BIN = os.getenv("PI_BIN", _DEFAULT_PI)
+PI_BIN = os.getenv("PI_BIN", "pi")
 PI_TIMEOUT = int(os.getenv("PI_TIMEOUT", "180"))
 
-# --- Rate Limiter per protezione Denial of Wallet / DoS ---
+# --- Rate Limiter for Denial-of-Wallet / DoS protection ---
 _rate_limit_window = collections.deque()
 _rate_limit_lock = threading.Lock()
 
 
 def check_rate_limit():
-    """Impedisce la saturazione o l'esaurimento del credito API."""
+    """Prevent saturation or exhaustion of API credits."""
     now = time.time()
     with _rate_limit_lock:
         while _rate_limit_window and _rate_limit_window[0] < now - 60:
             _rate_limit_window.popleft()
         if len(_rate_limit_window) >= RATE_LIMIT_RPM:
-            raise HTTPException(status_code=429, detail="Rate limit LLM superato (protezione DoS/Denial of Wallet)")
+            raise HTTPException(status_code=429, detail="LLM rate limit exceeded (DoS/Denial-of-Wallet protection)")
         _rate_limit_window.append(now)
 
 
@@ -134,7 +132,7 @@ app = FastAPI(title="BeeServer LLM Proxy", version="2.5.0")
 
 
 # ============================================================
-# Client Generico per API OpenAI-compatible
+# Generic OpenAI-compatible API Client
 # ============================================================
 def call_openai_compatible(base_url: str, api_key: str, model: str, messages: list, provider_name: str) -> str:
     payload = {
@@ -167,15 +165,15 @@ def call_openai_compatible(base_url: str, api_key: str, model: str, messages: li
     try:
         return data["choices"][0]["message"]["content"]
     except (KeyError, IndexError) as e:
-        raise HTTPException(status_code=502, detail=f"Risposta {provider_name} non valida: {e} | {data}")
+        raise HTTPException(status_code=502, detail=f"Invalid {provider_name} response: {e} | {data}")
 
 
 # ============================================================
-# Client Dedicato Anthropic Claude (Messages API)
+# Dedicated Anthropic Claude Client (Messages API)
 # ============================================================
 def call_anthropic(messages: list) -> str:
     if not ANTHROPIC_API_KEY:
-        raise HTTPException(status_code=500, detail="ANTHROPIC_API_KEY non configurata")
+        raise HTTPException(status_code=500, detail="ANTHROPIC_API_KEY is not configured")
 
     system_prompt = ""
     anthropic_messages = []
@@ -222,7 +220,7 @@ def call_anthropic(messages: list) -> str:
     try:
         return data["content"][0]["text"]
     except (KeyError, IndexError) as e:
-        raise HTTPException(status_code=502, detail=f"Risposta Anthropic inattesa: {e} | {data}")
+        raise HTTPException(status_code=502, detail=f"Unexpected Anthropic response: {e} | {data}")
 
 
 # ============================================================
@@ -274,7 +272,7 @@ def invoke_pi(messages: list, system_prompt: str | None = None) -> str:
     except subprocess.TimeoutExpired:
         raise HTTPException(status_code=504, detail="pi agent timeout")
     except FileNotFoundError:
-        raise HTTPException(status_code=500, detail=f"pi binary non trovato: {PI_BIN}")
+        raise HTTPException(status_code=500, detail=f"pi binary not found: {PI_BIN}")
 
     if proc.returncode != 0:
         raise HTTPException(status_code=500,
@@ -331,12 +329,12 @@ def generate(messages: list) -> str:
 
     if BACKEND == "deepseek-api":
         if not DEEPSEEK_API_KEY:
-            raise HTTPException(status_code=500, detail="DEEPSEEK_API_KEY non configurata")
+            raise HTTPException(status_code=500, detail="DEEPSEEK_API_KEY is not configured")
         return call_openai_compatible(DEEPSEEK_BASE_URL, DEEPSEEK_API_KEY, DEEPSEEK_MODEL, messages, "DeepSeek")
 
     if BACKEND == "openai":
         if not OPENAI_API_KEY:
-            raise HTTPException(status_code=500, detail="OPENAI_API_KEY non configurata")
+            raise HTTPException(status_code=500, detail="OPENAI_API_KEY is not configured")
         return call_openai_compatible(OPENAI_BASE_URL, OPENAI_API_KEY, OPENAI_MODEL, messages, "OpenAI")
 
     if BACKEND == "anthropic":
@@ -344,17 +342,17 @@ def generate(messages: list) -> str:
 
     if BACKEND == "groq":
         if not GROQ_API_KEY:
-            raise HTTPException(status_code=500, detail="GROQ_API_KEY non configurata")
+            raise HTTPException(status_code=500, detail="GROQ_API_KEY is not configured")
         return call_openai_compatible(GROQ_BASE_URL, GROQ_API_KEY, GROQ_MODEL, messages, "Groq")
 
     if BACKEND == "openrouter":
         if not OPENROUTER_API_KEY:
-            raise HTTPException(status_code=500, detail="OPENROUTER_API_KEY non configurata")
+            raise HTTPException(status_code=500, detail="OPENROUTER_API_KEY is not configured")
         return call_openai_compatible(OPENROUTER_BASE_URL, OPENROUTER_API_KEY, OPENROUTER_MODEL, messages, "OpenRouter")
 
     if BACKEND == "mistral":
         if not MISTRAL_API_KEY:
-            raise HTTPException(status_code=500, detail="MISTRAL_API_KEY non configurata")
+            raise HTTPException(status_code=500, detail="MISTRAL_API_KEY is not configured")
         return call_openai_compatible(MISTRAL_BASE_URL, MISTRAL_API_KEY, MISTRAL_MODEL, messages, "Mistral")
 
     if BACKEND == "ollama":
@@ -373,11 +371,11 @@ def generate(messages: list) -> str:
                 chat_messages.append(m)
         return invoke_pi(chat_messages, system_prompt)
 
-    raise HTTPException(status_code=500, detail=f"Backend sconosciuto: {BACKEND}")
+    raise HTTPException(status_code=500, detail=f"Unknown backend: {BACKEND}")
 
 
 # ============================================================
-# Endpoints OpenAI-compatible
+# OpenAI-compatible Endpoints
 # ============================================================
 def get_current_model_name() -> str:
     mapping = {
@@ -399,11 +397,11 @@ async def chat_completions(request: Request):
     try:
         body: dict[str, Any] = await request.json()
     except Exception:
-        raise HTTPException(status_code=400, detail="JSON non valido")
+        raise HTTPException(status_code=400, detail="Invalid JSON")
 
     messages = body.get("messages", [])
     if not messages:
-        raise HTTPException(status_code=400, detail="messages mancante")
+        raise HTTPException(status_code=400, detail="Missing 'messages'")
 
     model = body.get("model") or get_current_model_name()
     content = generate(messages)
@@ -449,7 +447,7 @@ async def health():
         "rate_limit_rpm": RATE_LIMIT_RPM,
     }
 
-    # Verifica raggiungibilità in base al backend attivo
+    # Check reachability based on the active backend
     if BACKEND == "deepseek-api":
         info["api_key_configured"] = bool(DEEPSEEK_API_KEY)
     elif BACKEND == "openai":
@@ -474,7 +472,7 @@ async def health():
 
 
 if __name__ == "__main__":
-    print(f"[BeeServer] .env caricato da: {_ENV_FILE or 'NESSUNO (uso variabili di sistema)'}")
-    print(f"[BeeServer] LLM Proxy su :{PORT} - backend: {BACKEND}")
-    print(f"[BeeServer] Modello selezionato: {get_current_model_name()}")
+    print(f"[BeeServer] .env loaded from: {_ENV_FILE or 'NONE (using system environment variables)'}")
+    print(f"[BeeServer] LLM Proxy on :{PORT} - backend: {BACKEND}")
+    print(f"[BeeServer] Selected model: {get_current_model_name()}")
     uvicorn.run(app, host="127.0.0.1", port=PORT, log_level="info")

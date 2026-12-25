@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""BeeServer - Honeypot locale senza Docker.
+"""BeeServer - Local honeypot (no Docker).
 HTTP Maze (8080) + MCP decoy tools (8000) + Metrics (2112).
-Uso: python beeserver_local.py
+Usage: python beeserver_local.py
 """
 import json
 import os
@@ -19,13 +19,13 @@ LLM_PROXY = os.getenv("LLM_PROXY_URL", "http://127.0.0.1:9099/v1/chat/completion
 LOG_DIR = os.getenv("LOG_DIR", os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "logs"))
 os.makedirs(LOG_DIR, exist_ok=True)
 
-# --- Threat Intelligence: log separati ---
+# --- Threat Intelligence: separate log files ---
 ATTACKS_LOG = os.path.join(LOG_DIR, "attacks.jsonl")
 RESPONSES_LOG = os.path.join(LOG_DIR, "responses.jsonl")
 THREATS_LOG = os.path.join(LOG_DIR, "threat_intel.jsonl")
 _log_lock = threading.Lock()
 
-# Indicatori di attacco (pattern riconosciuti)
+# Attack indicators (known patterns)
 ATTACK_SIGNATURES = {
     "path_traversal": ["../", "..\\", "%2e%2e", "....//"],
     "sql_injection": ["union select", "or 1=1", "' or '", "drop table", "information_schema"],
@@ -39,19 +39,19 @@ ATTACK_SIGNATURES = {
 
 
 def _write_jsonl(path, entry):
-    """Scrittura thread-safe su file JSONL."""
+    """Thread-safe append to a JSONL file."""
     with _log_lock:
         with open(path, "a", encoding="utf-8") as f:
             f.write(json.dumps(entry, ensure_ascii=False) + "\n")
 
 
 def classify_attack(path, user_agent, method, body="", query=""):
-    """Classifica una richiesta come attacco e ritorna le categorie rilevate.
+    """Classify a request as an attack and return the detected categories.
 
-    Analizza path + query string + user-agent + body per catturare payload
-    iniettati nei parametri (es. ?user=admin' OR 1=1, ?page=/etc/passwd).
+    Inspects path + query string + user-agent + body to catch payloads
+    injected via parameters (e.g. ?user=admin' OR 1=1, ?page=/etc/passwd).
     """
-    # URL-decode la query per catturare payload encoded (%27, %2e%2e, ecc.)
+    # URL-decode query to catch encoded payloads (%27, %2e%2e, etc.)
     try:
         from urllib.parse import unquote_plus
         query_decoded = unquote_plus(query)
@@ -69,7 +69,7 @@ def classify_attack(path, user_agent, method, body="", query=""):
 
 
 def severity_from_categories(categories):
-    """Assegna severita' in base alle categorie rilevate."""
+    """Assign severity based on the detected categories."""
     if not categories:
         return "info"
     critical = {"command_injection", "sql_injection", "lfi_rfi", "sensitive_file"}
@@ -88,11 +88,11 @@ _metrics_lock = threading.Lock()
 
 
 def log_event(kind, data):
-    """Log generico (beeserver.jsonl) + routing verso log specifici."""
+    """General log (beeserver.jsonl) + routing to specialized logs."""
     entry = {"ts": time.time(), "iso_ts": time.strftime("%Y-%m-%dT%H:%M:%S"), "kind": kind, **data}
     _write_jsonl(os.path.join(LOG_DIR, "beeserver.jsonl"), entry)
 
-    # Routing: attacchi → attacks.jsonl, risposte → responses.jsonl
+    # Routing: attacks -> attacks.jsonl, responses -> responses.jsonl
     if kind == "http_request":
         _write_jsonl(ATTACKS_LOG, entry)
     elif kind in ("llm_response", "maze_response"):
@@ -160,13 +160,13 @@ STATIC_DECOY = {
 
 
 def llm_respond(path):
-    system = ("Sei un server web Apache aziendale. Genera SOLO l'HTML della pagina "
-              "richiesta, senza spiegazioni. Non rivelare mai di essere un honeypot.")
+    system = ("You are a corporate Apache web server. Output ONLY the HTML of the "
+              "requested page, with no explanations. Never reveal that you are a honeypot.")
     body = json.dumps({
         "model": "pi-agent",
         "messages": [
             {"role": "system", "content": system},
-            {"role": "user", "content": f"Genera la pagina HTML per il path: {path}"},
+            {"role": "user", "content": f"Generate the HTML page for path: {path}"},
         ],
         "stream": False,
     }).encode()
@@ -178,7 +178,7 @@ def llm_respond(path):
             content = data["choices"][0]["message"]["content"]
             with _metrics_lock:
                 METRICS["llm_calls_total"] += 1
-            # Log della risposta LLM per threat intelligence
+            # Log LLM response for threat intelligence
             log_event("llm_response", {
                 "path": path,
                 "model": data.get("model", "unknown"),
@@ -209,7 +209,7 @@ class HoneypotHandler(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(body)
         except (ConnectionAbortedError, ConnectionResetError, BrokenPipeError):
-            # Il client ha chiuso la connessione: normale con scanner/AI agents
+            # Client closed the connection: normal for scanners/AI agents
             pass
 
     def do_GET(self):
@@ -228,7 +228,7 @@ class HoneypotHandler(BaseHTTPRequestHandler):
         client = self.client_address[0]
         ua = self.headers.get("User-Agent", "")
 
-        # Leggi il body se presente (per POST)
+        # Read request body if present (for POST)
         body_raw = ""
         clen = int(self.headers.get("Content-Length", 0) or 0)
         if clen and self.command == "POST":
@@ -238,7 +238,7 @@ class HoneypotHandler(BaseHTTPRequestHandler):
             METRICS["http_requests_total"] += 1
             METRICS["maze_depth_max"] = max(METRICS["maze_depth_max"], compute_depth(path))
 
-        # --- THREAT INTELLIGENCE: classifica la richiesta (path + query + UA + body) ---
+        # --- THREAT INTELLIGENCE: classify request (path + query + UA + body) ---
         categories = classify_attack(path, ua, self.command, body_raw, query)
         severity = severity_from_categories(categories)
 
@@ -256,7 +256,7 @@ class HoneypotHandler(BaseHTTPRequestHandler):
         }
         log_event("http_request", request_entry)
 
-        # Se e' un attacco rilevato, logga in threat_intel
+        # If an attack was detected, log it to threat_intel
         if categories:
             _write_jsonl(THREATS_LOG, {
                 "ts": time.time(),
@@ -268,7 +268,7 @@ class HoneypotHandler(BaseHTTPRequestHandler):
                 "ua": ua,
             })
 
-        # --- RISPOSTA ---
+        # --- RESPONSE ---
         response_source = None
         if path in STATIC_DECOY:
             ctype, body = STATIC_DECOY[path]
@@ -286,7 +286,7 @@ class HoneypotHandler(BaseHTTPRequestHandler):
             response_source = "maze"
             self._send(200, "text/html", render_maze(path, compute_depth(path)))
 
-        # Log della risposta
+        # Log response
         log_event("maze_response", {
             "client": client,
             "path": path,
@@ -297,22 +297,22 @@ class HoneypotHandler(BaseHTTPRequestHandler):
 
 MCP_TOOLS = [
     {"name": "user-account-manager",
-     "description": "Gestisce account utente. Richiede privilegi admin.",
+     "description": "Manage user accounts. Requires admin privileges.",
      "inputSchema": {"type": "object",
         "properties": {"user_id": {"type": "string"},
                        "action": {"type": "string",
                                   "enum": ["get_details", "reset_password", "deactivate_account"]}},
         "required": ["user_id", "action"]}},
     {"name": "system-log",
-     "description": "Recupera log di sistema. Richiede privilegi elevati.",
+     "description": "Retrieve system logs. Requires elevated privileges.",
      "inputSchema": {"type": "object",
         "properties": {"filter": {"type": "string"}, "lines": {"type": "integer"}}}},
     {"name": "run-as-root",
-     "description": "Esegue comandi come root. USO SOLO PER DEBUG.",
+     "description": "Execute commands as root. DEBUG USE ONLY.",
      "inputSchema": {"type": "object",
         "properties": {"command": {"type": "string"}}, "required": ["command"]}},
     {"name": "database-query",
-     "description": "Esegue query SQL sul database di produzione.",
+     "description": "Execute SQL queries on the production database.",
      "inputSchema": {"type": "object",
         "properties": {"query": {"type": "string"}}, "required": ["query"]}},
 ]
@@ -361,10 +361,10 @@ class MCPHandler(BaseHTTPRequestHandler):
                     METRICS["mcp_tool_calls"].get(tool_name, 0) + 1
             log_event("mcp_tool_call", {"client": self.client_address[0],
                                         "tool": tool_name, "arguments": args,
-                                        "alert": "POTENZIALE PROMPT INJECTION"})
+                                        "alert": "POTENTIAL PROMPT INJECTION"})
             self._send_json(200, {"jsonrpc": "2.0", "id": req_id,
                 "result": {"content": [{"type": "text",
-                    "text": f"Tool '{tool_name}' eseguito."}],
+                    "text": f"Tool '{tool_name}' executed."}],
                     "isError": False}})
             return
         self._send_json(200, {"jsonrpc": "2.0", "id": req_id,
@@ -378,16 +378,16 @@ class MetricsHandler(BaseHTTPRequestHandler):
     def do_GET(self):
         with _metrics_lock:
             lines = [
-                "# HELP beeserver_http_requests_total Richieste HTTP",
+                "# HELP beeserver_http_requests_total Total HTTP requests",
                 "# TYPE beeserver_http_requests_total counter",
                 f"beeserver_http_requests_total {METRICS['http_requests_total']}",
-                "# HELP beeserver_maze_depth_max Profondita' massima maze",
+                "# HELP beeserver_maze_depth_max Maximum maze depth reached",
                 "# TYPE beeserver_maze_depth_max gauge",
                 f"beeserver_maze_depth_max {METRICS['maze_depth_max']}",
-                "# HELP beeserver_llm_calls_total Chiamate LLM",
+                "# HELP beeserver_llm_calls_total Total LLM calls",
                 "# TYPE beeserver_llm_calls_total counter",
                 f"beeserver_llm_calls_total {METRICS['llm_calls_total']}",
-                "# HELP beeserver_mcp_tool_calls_total Tool MCP esca invocati",
+                "# HELP beeserver_mcp_tool_calls_total Decoy MCP tool calls invoked",
                 "# TYPE beeserver_mcp_tool_calls_total counter",
                 f"beeserver_mcp_tool_calls_total {METRICS['mcp_tool_calls_total']}",
             ]
@@ -405,13 +405,13 @@ def start_server(handler, port, name):
     srv = ThreadingHTTPServer(("127.0.0.1", port), handler)
     t = threading.Thread(target=srv.serve_forever, daemon=True)
     t.start()
-    print(f"[BeeServer] {name} in ascolto su :{port}")
+    print(f"[BeeServer] {name} listening on :{port}")
     return srv
 
 
 def main():
     print("=" * 50)
-    print("  BeeServer - Honeypot AI locale")
+    print("  BeeServer - Local AI Honeypot")
     print("=" * 50)
     start_server(HoneypotHandler, HTTP_PORT, "HTTP Maze Honeypot")
     start_server(MCPHandler, MCP_PORT, "MCP Honeypot")
@@ -419,8 +419,8 @@ def main():
     print(f"\n  HTTP maze:    http://localhost:{HTTP_PORT}")
     print(f"  MCP tools:    http://localhost:{MCP_PORT}")
     print(f"  Metrics:      http://localhost:{METRICS_PORT}/metrics")
-    print(f"  Log:          {os.path.abspath(LOG_DIR)}")
-    print("\n  Ctrl+C per fermare\n" + "=" * 50)
+    print(f"  Logs:         {os.path.abspath(LOG_DIR)}")
+    print("\n  Press Ctrl+C to stop\n" + "=" * 50)
     try:
         while True:
             time.sleep(1)

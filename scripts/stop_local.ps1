@@ -1,7 +1,7 @@
 # ============================================================
-# BeeServer - Ferma i processi locali
+# BeeServer - Stop local processes
 # ============================================================
-Write-Host "Fermo i processi BeeServer..." -ForegroundColor Yellow
+Write-Host "Stopping BeeServer processes..." -ForegroundColor Yellow
 
 $killed = 0
 foreach ($port in @(9099, 8080, 8000, 2112)) {
@@ -10,8 +10,8 @@ foreach ($port in @(9099, 8080, 8000, 2112)) {
     } | Where-Object { $_ -match '^\d+$' -and $_ -ne '0' } | Sort-Object -Unique
     foreach ($procId in $pids) {
         taskkill /F /PID $procId 2>&1 | Out-Null
-        Write-Host "  Kill PID $procId (porta $port)" -ForegroundColor Gray
+        Write-Host "  Killed PID $procId (port $port)" -ForegroundColor Gray
         $killed++
     }
 }
-Write-Host "Processi terminati: $killed" -ForegroundColor Green
+Write-Host "Processes terminated: $killed" -ForegroundColor Green

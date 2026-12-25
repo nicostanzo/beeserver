@@ -35,15 +35,15 @@
 
 <p>
   &#x1F41D; <b>Adaptive AI-Powered Deception Honeypot &amp; Infinite Maze.</b><br/>
-  <i>Trappola intelligente per scanner automatici, crawler web e agenti AI offensivi (MCP / Prompt Injection detection).</i>
+  <i>An intelligent trap for automated scanners, web crawlers, and offensive AI agents (MCP / Prompt Injection detection).</i>
 </p>
 
 <p>
-  <a href="#-cosè-beeserver">&#x1F3AF; Panoramica</a> &middot;
-  <a href="#-architettura">&#x1F3D7;&#xFE0F; Architettura</a> &middot;
-  <a href="#-modelli--backend-llm-supportati">&#x1F916; Backend LLM</a> &middot;
-  <a href="#-installazione-rapida">&#x1F680; Installazione</a> &middot;
-  <a href="#-utilizzo--script">&#x1F6E0;&#xFE0F; Script</a> &middot;
+  <a href="#-what-is-beeserver">&#x1F3AF; Overview</a> &middot;
+  <a href="#-architecture">&#x1F3D7;&#xFE0F; Architecture</a> &middot;
+  <a href="#-supported-llm-backends">&#x1F916; LLM Backends</a> &middot;
+  <a href="#-quick-start">&#x1F680; Quick Start</a> &middot;
+  <a href="#-usage--scripts">&#x1F6E0;&#xFE0F; Scripts</a> &middot;
   <a href="#-threat-intelligence--reporting">&#x1F4CA; Threat Intel</a>
 </p>
 
@@ -51,48 +51,48 @@
 
 ---
 
-## &#x1F3AF; Cos'è BeeServer?
+## &#x1F3AF; What is BeeServer?
 
-**BeeServer** è un framework di deception avanzato progettato per ingannare e rallentare sia gli scanner convenzionali (`gobuster`, `ffuf`, `nikto`, `sqlmap`) sia i moderni **agenti AI autonomi**.
+**BeeServer** is an advanced deception framework designed to mislead and slow down both traditional scanners (`gobuster`, `ffuf`, `nikto`, `sqlmap`) and modern **autonomous AI agents**.
 
 <table>
   <tr>
     <td width="50%" valign="top">
-      <h4>&#x1F578;&#xFE0F; HTTP Infinite Maze (Porta 8080)</h4>
-      Filesystem simulato infinito generato tramite hash deterministico. I bot ricorsivi rimangono bloccati esplorando rami e link infiniti.
+      <h4>&#x1F578;&#xFE0F; HTTP Infinite Maze (Port 8080)</h4>
+      A deterministic hash-generated infinite filesystem. Recursive bots get trapped exploring endless branches and links.
     </td>
     <td width="50%" valign="top">
-      <h4>&#x1F3AD; Generazione Mimetica LLM</h4>
-      Per path articolati (es. <code>/admin/dashboard.php</code>), genera HTML verosimile in tempo reale impersonando un server Apache senza rivelare l'honeypot.
+      <h4>&#x1F3AD; Mimetic LLM Generation</h4>
+      For complex paths (e.g. <code>/admin/dashboard.php</code>), generates realistic HTML on the fly impersonating an Apache server without exposing the honeypot.
     </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <h4>&#x1F916; MCP Honeypot (Porta 8000)</h4>
-      Espone finti tool standard <b>MCP</b> (<code>run-as-root</code>, <code>database-query</code>, <code>user-account-manager</code>) per rilevare tentativi di <b>Prompt Injection</b>.
+      <h4>&#x1F916; MCP Honeypot (Port 8000)</h4>
+      Exposes fake standard <b>MCP</b> tools (<code>run-as-root</code>, <code>database-query</code>, <code>user-account-manager</code>) to detect and log <b>Prompt Injection</b> attempts.
     </td>
     <td width="50%" valign="top">
-      <h4>&#x1F4C8; Metriche Prometheus (Porta 2112)</h4>
-      Monitoraggio in tempo reale su richieste ricevute, profondità raggiunta nel maze e tool MCP invocati dagli attaccanti.
+      <h4>&#x1F4C8; Prometheus Metrics (Port 2112)</h4>
+      Real-time monitoring for incoming requests, maze depth reached, and MCP tools invoked by attackers.
     </td>
   </tr>
 </table>
 
 ---
 
-## &#x1F3D7;&#xFE0F; Architettura
+## &#x1F3D7;&#xFE0F; Architecture
 
 ```mermaid
 flowchart TB
-    ATT["Attaccante / Scanner / Agente AI"]
+    ATT["Attacker / Scanner / AI Agent"]
 
-    HTTP["Porta 8080 : HTTP Maze\nDecoy statici (.env, /admin)\nMaze infinito via seed\nPath complessi/dinamici"]
-    MCP["Porta 8000 : MCP Honeypot\nDecoy Tools MCP\n(run-as-root, database-query, user-mgmt)"]
-    PROM["Porta 2112 : Prometheus\nMetriche in tempo reale"]
+    HTTP["Port 8080 : HTTP Maze\nStatic decoys (.env, /admin)\nSeed-based infinite maze\nComplex dynamic paths"]
+    MCP["Port 8000 : MCP Honeypot\nDecoy MCP Tools\n(run-as-root, database-query, user-mgmt)"]
+    PROM["Port 2112 : Prometheus\nReal-time metrics"]
 
-    PROXY["Porta 9099 : LLM Proxy (FastAPI)\nRate Limiting & DoS Protection"]
+    PROXY["Port 9099 : LLM Proxy (FastAPI)\nRate Limiting & DoS Protection"]
 
-    LLM["Backend LLM Unificato\nDeepSeek • OpenAI • Claude • Groq\nOpenRouter • Mistral • Ollama • Custom"]
+    LLM["Unified LLM Backends\nDeepSeek • OpenAI • Claude • Groq\nOpenRouter • Mistral • Ollama • Custom"]
 
     ATT --> HTTP
     ATT --> MCP
@@ -104,37 +104,37 @@ flowchart TB
 
 ---
 
-## &#x1F916; Modelli & Backend LLM Supportati
+## &#x1F916; Supported LLM Backends
 
-BeeServer include un proxy unificato compatibile OpenAI che permette di alternare qualsiasi provider semplicemente cambiando `LLM_BACKEND` nel file `.env`:
+BeeServer includes a unified OpenAI-compatible proxy that lets you swap any provider simply by changing `LLM_BACKEND` in `.env`:
 
-| Backend (`LLM_BACKEND`) | Modelli Consigliati | Tipo | Dove ottenere la chiave |
+| Backend (`LLM_BACKEND`) | Recommended Models | Type | API Key Source |
 | --- | --- | --- | --- |
-| `deepseek-api` *(default)* | `deepseek-chat`, `deepseek-reasoner` | Cloud (Economico/Veloce) | [platform.deepseek.com](https://platform.deepseek.com/) |
+| `deepseek-api` *(default)* | `deepseek-chat`, `deepseek-reasoner` | Cloud (Fast / Low cost) | [platform.deepseek.com](https://platform.deepseek.com/) |
 | `openai` | `gpt-4o-mini`, `gpt-4o` | Cloud | [platform.openai.com](https://platform.openai.com/api-keys) |
-| `anthropic` | `claude-3-5-haiku-latest`, `claude-3-5-sonnet-latest` | Cloud (Ragionamento avanzato) | [console.anthropic.com](https://console.anthropic.com/) |
-| `groq` | `llama-3.1-8b-instant`, `llama-3.3-70b-versatile` | Cloud (Latenza minima) | [console.groq.com](https://console.groq.com/keys) |
-| `openrouter` | `meta-llama/llama-3.3-70b-instruct`, qualsiasi modello | Gateway Universale | [openrouter.ai](https://openrouter.ai/keys) |
+| `anthropic` | `claude-3-5-haiku-latest`, `claude-3-5-sonnet-latest` | Cloud (Advanced reasoning) | [console.anthropic.com](https://console.anthropic.com/) |
+| `groq` | `llama-3.1-8b-instant`, `llama-3.3-70b-versatile` | Cloud (Ultra-low latency) | [console.groq.com](https://console.groq.com/keys) |
+| `openrouter` | `meta-llama/llama-3.3-70b-instruct`, any model | Universal Gateway | [openrouter.ai](https://openrouter.ai/keys) |
 | `mistral` | `mistral-small-latest`, `codestral-latest` | Cloud | [console.mistral.ai](https://console.mistral.ai/) |
-| `ollama` | `phi4`, `llama3.2`, `mistral`, `qwen2.5-coder` | **Locale / 100% Gratuito / Offline** | [ollama.com](https://ollama.com/) |
-| `custom` | Qualsiasi modello servito in locale | Locale (LM Studio, vLLM, LocalAI) | Self-hosted |
-| `pi` | Modelli supportati da pi agent | CLI Subprocess | `@earendil-works/pi-coding-agent` |
+| `ollama` | `phi4`, `llama3.2`, `mistral`, `qwen2.5-coder` | **Local / Free / Offline** | [ollama.com](https://ollama.com/) |
+| `custom` | Any locally served model | Local (LM Studio, vLLM, LocalAI) | Self-hosted |
+| `pi` | Models supported by pi agent | CLI Subprocess | `@earendil-works/pi-coding-agent` |
 
 ---
 
-## &#x1F511; Configurazione delle API Key
+## &#x1F511; API Key Configuration
 
 > [!WARNING]
-> **Sicurezza prima di tutto:** non committare mai il file `.env` contenente le tue vere API Key su GitHub. Il file `.gitignore` del repository è già preconfigurato per ignorare `.env`, `.env.local` e tutti i log in `logs/`.
+> **Security first:** never commit a `.env` file containing real API keys to GitHub. `.gitignore` is already configured to ignore `.env`, `.env.local`, and all files inside `logs/`.
 
-1. Clona il repository sul tuo computer.
-2. Copia il template delle variabili di ambiente:
+1. Clone the repository.
+2. Copy the environment variable template:
    ```powershell
    copy .env.example .env
    ```
-3. Apri `.env` e configura il backend desiderato:
+3. Open `.env` and configure your preferred backend:
 
-**DeepSeek (consigliato per bassi costi)**
+**DeepSeek (recommended for low cost)**
 ```ini
 LLM_BACKEND=deepseek-api
 DEEPSEEK_API_KEY=sk-your-actual-api-key-here
@@ -155,7 +155,7 @@ ANTHROPIC_API_KEY=sk-ant-your-anthropic-key
 ANTHROPIC_MODEL=claude-3-5-haiku-latest
 ```
 
-**Ollama (gratuito, senza API Key)**
+**Ollama (free, offline, no API key)**
 ```bash
 ollama pull phi4
 ```
@@ -167,9 +167,9 @@ OLLAMA_MODEL=phi4
 
 ---
 
-## &#x1F680; Installazione Rapida
+## &#x1F680; Quick Start
 
-**Prerequisiti:** Python `3.10+` e PowerShell (Windows) o Bash (Linux/macOS).
+**Requirements:** Python `3.10+` and PowerShell (Windows) or Bash (Linux/macOS).
 
 ```bash
 git clone https://github.com/nicostanzo/beeserver.git
@@ -183,38 +183,38 @@ pip install -r llm/requirements.txt
 
 ---
 
-## &#x1F6E0;&#xFE0F; Utilizzo & Script
+## &#x1F6E0;&#xFE0F; Usage & Scripts
 
-Tutti gli script operativi si trovano nella cartella `scripts/`:
+All operational scripts live in `scripts/`:
 
-| Comando | Descrizione |
+| Command | Description |
 | --- | --- |
-| `.\scripts\start_local.ps1` | **Avvia l'intero sistema** (Proxy LLM su `:9099` + Honeypot su `:8080`, `:8000`, `:2112`) in background. |
-| `.\scripts\status_local.ps1` | Controlla lo stato dei processi attivi e verifica la raggiungibilità delle porte. |
-| `.\scripts\test_trap.ps1` | Simula un attaccante eseguendo scansione di file sensibili, navigazione nel maze e chiamate MCP. |
-| `.\scripts\threat_report.ps1` | Genera a terminale un report dettagliato e colorato degli attacchi rilevati. |
-| `.\scripts\stop_local.ps1` | **Arresta tutti i processi** di BeeServer liberando le porte. |
+| `.\scripts\start_local.ps1` | **Starts the full stack** (LLM Proxy on `:9099` + Honeypot on `:8080`, `:8000`, `:2112`) in the background. |
+| `.\scripts\status_local.ps1` | Checks running processes and verifies port reachability. |
+| `.\scripts\test_trap.ps1` | Simulates an attacker probing sensitive files, crawling the maze, and calling MCP tools. |
+| `.\scripts\threat_report.ps1` | Prints a detailed, colorized report of detected attacks. |
+| `.\scripts\stop_local.ps1` | **Stops all BeeServer processes** and frees every port. |
 
 ---
 
-## &#x1F6E1;&#xFE0F; Protezione DoS & Denial of Wallet
+## &#x1F6E1;&#xFE0F; DoS & Denial-of-Wallet Protection
 
-Uno dei rischi critici degli honeypot basati su LLM è l'asimmetria economica: un bot automatico potrebbe inviare migliaia di richieste forzando il server a invocare API a pagamento.
+A critical risk with LLM-backed honeypots is economic asymmetry: an automated bot could flood the server with requests and rack up API bills.
 
-BeeServer implementa contromisure integrate:
-- **Rate Limiting integrato (`LLM_RATE_LIMIT_RPM`)**: configurabile in `.env` (default `60` chiamate/minuto). Se superato, il proxy restituisce HTTP `429` e il server degrada istantaneamente all'algoritmo matematico del maze statico a costo zero.
-- **Timeout perimetrale (`LLM_TIMEOUT`)**: blocca chiamate appese evitando la saturazione dei thread.
-- **Isolamento thread-safe**: le richieste web verso percorsi statici o maze ordinario **non toccano mai** l'LLM.
+BeeServer ships with built-in countermeasures:
+- **Built-in Rate Limiting (`LLM_RATE_LIMIT_RPM`)**: configurable in `.env` (default `60` calls/minute). Once exceeded, the proxy returns HTTP `429` and the server falls back instantly to the zero-cost deterministic maze generator.
+- **Perimeter Timeout (`LLM_TIMEOUT`)**: prevents hung upstream calls from exhausting threads.
+- **Thread-safe Isolation**: requests for static decoys or regular maze pages **never touch** the LLM.
 
 ---
 
 ## &#x1F4CA; Threat Intelligence & Reporting
 
-Tutte le interazioni vengono registrate in file JSONL in `logs/` (automaticamente ignorati da git):
+All interactions are recorded as JSONL files inside `logs/` (git-ignored):
 
-- `logs/attacks.jsonl`: traccia tutte le richieste HTTP e i payload in query string o body.
-- `logs/threat_intel.jsonl`: eventi classificati automaticamente (`sql_injection`, `path_traversal`, `command_injection`, `xss`, `ai_agent`, `scanner`).
-- `logs/responses.jsonl`: cronologia delle risposte generate (statiche vs maze vs LLM).
+- `logs/attacks.jsonl`: logs every HTTP request and query/body payload.
+- `logs/threat_intel.jsonl`: automatically classified events (`sql_injection`, `path_traversal`, `command_injection`, `xss`, `ai_agent`, `scanner`).
+- `logs/responses.jsonl`: history of generated responses (static vs maze vs LLM).
 
 ```powershell
 .\scripts\threat_report.ps1
@@ -222,16 +222,16 @@ Tutte le interazioni vengono registrate in file JSONL in `logs/` (automaticament
 
 ---
 
-## &#x26A0;&#xFE0F; Note di Sicurezza
+## &#x26A0;&#xFE0F; Security Notes
 
 > [!CAUTION]
-> - **Nessun dato reale:** BeeServer non deve mai contenere credenziali aziendali reali. Tutti i token mostrati sono esche fittizie.
-> - **Segmentazione di rete:** si raccomanda di posizionare BeeServer in una DMZ o in una VLAN isolata dai dispositivi di lavoro quotidiani.
+> - **No real data:** never put real company credentials inside BeeServer. All exposed tokens are synthetic decoys.
+> - **Network segmentation:** deploy BeeServer inside a DMZ or isolated VLAN separated from daily-use machines.
 
 ---
 
-## &#x1F4C4; Licenza
+## &#x1F4C4; License
 
-Rilasciato sotto licenza **MIT**. Consulta il file [LICENSE](LICENSE) per i dettagli.
+Released under the **MIT** License. See [LICENSE](LICENSE) for details.
 
 <img src="https://capsule-render.vercel.app/api?type=waving&color=0:0d1117,55:161b22,100:f59e0b&height=100&section=footer" width="100%" />
